@@ -212,6 +212,7 @@ settings:
   --ochre-heading: #dcbd8f; /* # headings */
   --blue:          #a7c1de; /* ## headings */
   --sage:          #a9c7a1; /* ### headings, tags, code strings */
+  --sage-bright:   #c0d8b9; /* tag hover */
   --rose:          #e0aba6; /* inline code */
 
   /* RGB values, for transparency */
@@ -221,7 +222,11 @@ settings:
   --bg-rgb:     34, 40, 47;
   --overlay:    rgba(28, 31, 35, 0.6); /* behind modal windows */
   --bg-band:    rgba(0, 0, 0, 0.14); /* table stripes, active line: darker, so contrast goes up */
-  --accent-hsl: 36, 57%, 67%;
+  --highlight-bg:        rgba(var(--ochre-rgb), 0.24);
+  --highlight-bg-active: rgba(var(--ochre-rgb), 0.34);
+  --ochre-h:    36;
+  --ochre-s:    57%;
+  --ochre-l:    67%;
 
   /* Obsidian's named colours (callouts, graph, syntax highlighting) */
   --color-red-rgb: 214, 140, 140;     --color-red: #d68c8c;
@@ -232,6 +237,7 @@ settings:
   --color-blue-rgb: 157, 183, 207;    --color-blue: #9db7cf;
   --color-purple-rgb: 180, 169, 207;  --color-purple: #b4a9cf;
   --color-pink-rgb: 209, 163, 191;    --color-pink: #d1a3bf;
+  --callout-quote: 171, 178, 185;
 }
 
 /* =========================================================================
@@ -260,10 +266,11 @@ settings:
 
   /* Colours */
   --ochre:         #8c5f1f; /* accent: links, checkboxes, caret */
-  --ochre-bright:  #a3712a; /* hover */
+  --ochre-bright:  #734d17; /* hover: darker on light, so contrast goes up */
   --ochre-heading: #946a2e; /* # headings */
   --blue:          #3f6690; /* ## headings */
   --sage:          #4c7246; /* ### headings, tags, code strings */
+  --sage-bright:   #3d5e38; /* tag hover */
   --rose:          #974842; /* inline code */
 
   /* RGB values, for transparency */
@@ -273,7 +280,11 @@ settings:
   --bg-rgb:     238, 240, 242;
   --overlay:    rgba(47, 55, 64, 0.35);
   --bg-band:    rgba(255, 255, 255, 0.6); /* table stripes, active line: lighter, so contrast goes up */
-  --accent-hsl: 35, 64%, 34%;
+  --highlight-bg:        rgba(var(--ochre-rgb), 0.32);
+  --highlight-bg-active: rgba(var(--ochre-rgb), 0.45);
+  --ochre-h:    35;
+  --ochre-s:    64%;
+  --ochre-l:    34%;
 
   /* Obsidian's named colours (callouts, graph, syntax highlighting) */
   --color-red-rgb: 176, 74, 74;       --color-red: #b04a4a;
@@ -284,6 +295,7 @@ settings:
   --color-blue-rgb: 63, 102, 144;     --color-blue: #3f6690;
   --color-purple-rgb: 108, 90, 156;   --color-purple: #6c5a9c;
   --color-pink-rgb: 156, 79, 125;     --color-pink: #9c4f7d;
+  --callout-quote: 91, 102, 114;
 }
 
 /* =========================================================================
@@ -315,6 +327,10 @@ settings:
   --workspace-background-translucent: var(--bg-panel);
 
   /* Accent (overrides the accent colour set in Settings) */
+  --accent-hsl: var(--ochre-h), var(--ochre-s), var(--ochre-l);
+  --accent-h: var(--ochre-h);
+  --accent-s: var(--ochre-s);
+  --accent-l: var(--ochre-l);
   --color-accent-hsl: var(--accent-hsl);
   --color-accent: var(--ochre);
   --color-accent-1: var(--ochre);
@@ -349,8 +365,8 @@ settings:
   --text-on-accent: var(--on-accent);
   --text-on-accent-inverted: var(--text);
   --text-selection: rgba(var(--ochre-rgb), 0.28);
-  --text-highlight-bg: rgba(var(--ochre-rgb), 0.32);
-  --text-highlight-bg-active: rgba(var(--ochre-rgb), 0.45);
+  --text-highlight-bg: var(--highlight-bg);
+  --text-highlight-bg-active: var(--highlight-bg-active);
   --caret-color: var(--ochre);
   --icon-color: var(--text-soft);
   --icon-color-hover: var(--text);
@@ -383,7 +399,7 @@ settings:
 
   /* Tags */
   --tag-color: var(--sage);
-  --tag-color-hover: var(--sage);
+  --tag-color-hover: var(--sage-bright);
   --tag-background: rgba(var(--sage-rgb), 0.15);
   --tag-background-hover: rgba(var(--sage-rgb), 0.24);
   --tag-border-width: 0px;
@@ -469,13 +485,23 @@ settings:
   --graph-text: var(--text);
 }
 
+/* Obsidian sets --accent-h/s/l as inline styles on body when a custom accent
+ * is picked in Settings; re-applying them on body's children overrides that
+ * without !important, so user snippets still win. */
+.theme-dark > *,
+.theme-light > * {
+  --accent-h: var(--ochre-h);
+  --accent-s: var(--ochre-s);
+  --accent-l: var(--ochre-l);
+}
+
 /* =========================================================================
  * Typography (both modes)
  * ========================================================================= */
 body {
-  --font-text-theme: "Ardoise Sans", "Hanken Grotesk", "Atkinson Hyperlegible Next", "Segoe UI", sans-serif;
-  --font-interface-theme: "Ardoise Sans", "Hanken Grotesk", "Atkinson Hyperlegible Next", "Segoe UI", sans-serif;
-  --font-monospace-theme: "Ardoise Mono", "Geist Mono", "JetBrainsMono Nerd Font", "JetBrainsMono NF", Consolas, monospace;
+  --font-text-theme: "Ardoise Sans", "Hanken Grotesk", "Atkinson Hyperlegible Next", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-interface-theme: "Ardoise Sans", "Hanken Grotesk", "Atkinson Hyperlegible Next", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-monospace-theme: "Ardoise Mono", "Geist Mono", "JetBrainsMono Nerd Font", "JetBrainsMono NF", ui-monospace, "SF Mono", Consolas, monospace;
   --heading-font: "Ardoise Heading", "Fraunces", Georgia, serif;
 
   --line-height-normal: 1.65;
@@ -530,11 +556,16 @@ body {
   letter-spacing: -0.005em;
 }
 
-/* h5, h6: uppercase */
+/* h5, h6: uppercase (keep inline code in its original case) */
 .markdown-rendered :is(h5, h6),
 .markdown-source-view.mod-cm6 :is(.HyperMD-header-5, .HyperMD-header-6) {
   text-transform: uppercase;
   letter-spacing: 0.07em;
+}
+.markdown-rendered :is(h5, h6) code,
+.markdown-source-view.mod-cm6 :is(.HyperMD-header-5, .HyperMD-header-6) .cm-inline-code {
+  text-transform: none;
+  letter-spacing: normal;
 }
 
 /* Folder titles. Obsidian gives a hovered, tapped or active item the
@@ -548,12 +579,17 @@ body {
   --nav-item-weight-active: var(--folder-title-weight);
 }
 
-/* Link underline */
-.markdown-rendered a {
-  text-decoration-color: rgba(var(--ochre-rgb), 0.4);
+/* Link underline (reading view and live preview) */
+.markdown-rendered a,
+.markdown-source-view.mod-cm6 .cm-underline {
   text-underline-offset: 0.18em;
 }
-.markdown-rendered a:hover {
+.markdown-rendered a:not(.is-unresolved),
+.markdown-source-view.mod-cm6 :not(.is-unresolved) > .cm-underline:not(.is-unresolved) {
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+.markdown-rendered a:hover,
+.markdown-source-view.mod-cm6 .cm-underline:hover {
   text-decoration-color: currentColor;
 }
 
@@ -567,10 +603,23 @@ body {
   color: var(--rose);
 }
 
-/* Code blocks */
+/* Code blocks (reading view and live preview) */
 .markdown-rendered pre {
   border: 1px solid var(--background-modifier-border);
   border-radius: 8px;
+}
+.markdown-source-view.mod-cm6 .HyperMD-codeblock-bg {
+  border-inline: 1px solid var(--background-modifier-border);
+}
+.markdown-source-view.mod-cm6 .HyperMD-codeblock-begin-bg {
+  border-top: 1px solid var(--background-modifier-border);
+  border-start-start-radius: 8px;
+  border-start-end-radius: 8px;
+}
+.markdown-source-view.mod-cm6 .HyperMD-codeblock-end-bg {
+  border-bottom: 1px solid var(--background-modifier-border);
+  border-end-start-radius: 8px;
+  border-end-end-radius: 8px;
 }
 
 /* Dark mode: Canvas group labels on light colours use --text-on-accent-inverted, which must be dark */
@@ -605,6 +654,7 @@ body {
   --on-accent:   #292724;
   --bg-rgb:      41, 39, 36;
   --overlay:     rgba(32, 30, 28, 0.6);
+  --callout-quote: 179, 176, 174;
 }
 .theme-light.ardoise-bg-warm {
   --bg-deep:     #e6e3dd;
@@ -621,6 +671,7 @@ body {
   --text-pale:   #88837c;
   --on-accent:   #f3f0ea;
   --bg-rgb:      243, 240, 234;
+  --callout-quote: 104, 100, 93;
 }
 
 /* Darker background, dark mode only. Every background and border is 0.03
@@ -663,49 +714,65 @@ body {
   --ochre:        #a7c1de;
   --ochre-bright: #bfd3ea;
   --ochre-rgb:    167, 193, 222;
-  --accent-hsl:   212, 45%, 76%;
+  --ochre-h:      212;
+  --ochre-s:      45%;
+  --ochre-l:      76%;
 }
 .theme-dark.ardoise-accent-sage {
   --ochre:        #a9c7a1;
   --ochre-bright: #c0d8b9;
   --ochre-rgb:    169, 199, 161;
-  --accent-hsl:   107, 25%, 71%;
+  --ochre-h:      107;
+  --ochre-s:      25%;
+  --ochre-l:      71%;
 }
 .theme-dark.ardoise-accent-rose {
   --ochre:        #e0aba6;
   --ochre-bright: #eac0bc;
   --ochre-rgb:    224, 171, 166;
-  --accent-hsl:   5, 48%, 76%;
+  --ochre-h:      5;
+  --ochre-s:      48%;
+  --ochre-l:      76%;
 }
 .theme-dark.ardoise-accent-lavender {
   --ochre:        #b4a9cf;
   --ochre-bright: #c8c0df;
   --ochre-rgb:    180, 169, 207;
-  --accent-hsl:   257, 28%, 74%;
+  --ochre-h:      257;
+  --ochre-s:      28%;
+  --ochre-l:      74%;
 }
 .theme-light.ardoise-accent-blue {
   --ochre:        #3f6690;
-  --ochre-bright: #4c78a8;
+  --ochre-bright: #325377;
   --ochre-rgb:    90, 138, 190;
-  --accent-hsl:   211, 39%, 41%;
+  --ochre-h:      211;
+  --ochre-s:      39%;
+  --ochre-l:      41%;
 }
 .theme-light.ardoise-accent-sage {
   --ochre:        #4c7246;
-  --ochre-bright: #5a8553;
+  --ochre-bright: #3d5e38;
   --ochre-rgb:    110, 150, 102;
-  --accent-hsl:   112, 24%, 36%;
+  --ochre-h:      112;
+  --ochre-s:      24%;
+  --ochre-l:      36%;
 }
 .theme-light.ardoise-accent-rose {
   --ochre:        #974842;
-  --ochre-bright: #ad5650;
+  --ochre-bright: #7e3a35;
   --ochre-rgb:    200, 112, 104;
-  --accent-hsl:   4, 39%, 43%;
+  --ochre-h:      4;
+  --ochre-s:      39%;
+  --ochre-l:      43%;
 }
 .theme-light.ardoise-accent-lavender {
   --ochre:        #6c5a9c;
-  --ochre-bright: #7d6bb0;
+  --ochre-bright: #594985;
   --ochre-rgb:    140, 124, 190;
-  --accent-hsl:   256, 27%, 48%;
+  --ochre-h:      256;
+  --ochre-s:      27%;
+  --ochre-l:      48%;
 }
 
 /* Heading colours (h1 to h3) */
@@ -741,11 +808,24 @@ body.ardoise-tags-plain {
   --tag-radius: 0;
   --tag-decoration-hover: underline;
 }
+/* Keep pills in the Properties tags field so remove buttons stay spaced */
+body.ardoise-tags-plain .metadata-property:is([data-property-key="tags"], [data-property-type="tags"]) {
+  --tag-background: rgba(var(--sage-rgb), 0.15);
+  --tag-background-hover: rgba(var(--sage-rgb), 0.24);
+  --tag-padding-x: 0.6em;
+  --tag-padding-y: 0.15em;
+  --tag-radius: 999px;
+  --tag-decoration-hover: none;
+}
 
-/* Callout border: a bar in the callout's colour along the left edge */
-body.ardoise-callout-border {
-  --callout-border-width: 0 0 0 3px;
-  --callout-border-opacity: 1;
+/* Callout border: a bar in the callout's colour along the left edge.
+ * Drawn as a gradient over the callout background so the rounded corners
+ * clip a straight bar instead of tapering a CSS border. */
+body.ardoise-callout-border .callout {
+  background-image: linear-gradient(to right, rgb(var(--callout-color)) 3px, transparent 3px);
+}
+body.ardoise-callout-border .callout:dir(rtl) {
+  background-image: linear-gradient(to left, rgb(var(--callout-color)) 3px, transparent 3px);
 }
 
 /* Striped tables: Obsidian gives odd rows --table-row-alt-background. A
@@ -785,6 +865,7 @@ body.ardoise-table-stripes {
   --sage:       #466c40;
   --color-red-rgb: 166, 65, 66;     --color-red: #a64142;
   --color-orange-rgb: 151, 80, 28;  --color-orange: #97501c;
+  --color-yellow-rgb: 119, 97, 27;  --color-yellow: #77611b;
   --color-green-rgb: 71, 108, 65;   --color-green: #476c41;
   --color-cyan-rgb: 32, 109, 108;   --color-cyan: #206d6c;
   --color-pink-rgb: 149, 72, 118;   --color-pink: #954876;
@@ -850,6 +931,7 @@ input[data-task="b"]:checked,
 li[data-task="b"] > input:checked,
 li[data-task="b"] > p > input:checked {
   --checkbox-marker-color: transparent;
+  --checkbox-color-hover: currentColor;
   border: none;
   border-radius: 0;
   background-image: none;
@@ -860,12 +942,18 @@ li[data-task="b"] > p > input:checked {
 }
 
 /* [/] In progress */
-input[data-task="/"]:checked,
-li[data-task="/"] > input:checked,
-li[data-task="/"] > p > input:checked {
+input[type="checkbox"][data-task="/"]:checked,
+li[data-task="/"] > input[type="checkbox"]:checked,
+li[data-task="/"] > p > input[type="checkbox"]:checked {
   background-color: transparent;
   border-color: var(--checkbox-color);
   overflow: hidden;
+}
+input[type="checkbox"][data-task="/"]:checked:hover,
+li[data-task="/"] > input[type="checkbox"]:checked:hover,
+li[data-task="/"] > p > input[type="checkbox"]:checked:hover {
+  background-color: transparent;
+  border-color: var(--checkbox-color-hover);
 }
 input[data-task="/"]:checked::after,
 li[data-task="/"] > input:checked::after,
@@ -877,10 +965,15 @@ li[data-task="/"] > p > input:checked::after {
   background-color: var(--checkbox-color);
   -webkit-mask-image: none;
 }
+input[data-task="/"]:checked:hover::after,
+li[data-task="/"] > input:checked:hover::after,
+li[data-task="/"] > p > input:checked:hover::after {
+  background-color: var(--checkbox-color-hover);
+}
 
 /* [-] Cancelled: text */
 .markdown-source-view.mod-cm6 .HyperMD-task-line[data-task="-"],
-ul > li.task-list-item[data-task="-"] {
+li.task-list-item[data-task="-"] {
   color: var(--text-faint);
   text-decoration: line-through;
 }
@@ -905,6 +998,7 @@ li[data-task="<"] > p > input:checked {
 input[data-task="?"]:checked,
 li[data-task="?"] > input:checked,
 li[data-task="?"] > p > input:checked {
+  --checkbox-color-hover: var(--color-yellow);
   background-color: var(--color-yellow);
   border-color: var(--color-yellow);
 }
@@ -929,6 +1023,7 @@ li[data-task="\""] > p > input:checked,
 input[data-task="“"]:checked,
 li[data-task="“"] > input:checked,
 li[data-task="“"] > p > input:checked {
+  --checkbox-color-hover: var(--color-cyan);
   background-color: var(--color-cyan);
   border-color: var(--color-cyan);
 }
@@ -967,6 +1062,7 @@ li[data-task="l"] > p > input:checked {
 input[data-task="i"]:checked,
 li[data-task="i"] > input:checked,
 li[data-task="i"] > p > input:checked {
+  --checkbox-color-hover: var(--color-blue);
   background-color: var(--color-blue);
   border-color: var(--color-blue);
 }
@@ -981,6 +1077,7 @@ li[data-task="i"] > p > input:checked::after {
 input[data-task="S"]:checked,
 li[data-task="S"] > input:checked,
 li[data-task="S"] > p > input:checked {
+  --checkbox-color-hover: var(--color-green);
   background-color: var(--color-green);
   border-color: var(--color-green);
 }

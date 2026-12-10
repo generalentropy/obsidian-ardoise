@@ -15,10 +15,20 @@ const css = readFileSync(join(root, "theme.css"), "utf8").replace(/\r/g, "").spl
 
 // --- Read declarations ---------------------------------------------------------------------------
 function block(selector) {
-  const start = css.indexOf(selector);
-  if (start < 0) throw new Error(`block not found: ${selector}`);
-  const body = css.slice(css.indexOf("{", start) + 1, css.indexOf("\n}", start));
-  return Object.fromEntries([...body.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+  const vars = {};
+  let pos = 0, found = false;
+  while ((pos = css.indexOf(selector, pos)) >= 0) {
+    if (pos > 0 && css[pos - 1] !== "\n") { pos += selector.length; continue; }
+    found = true;
+    const start = css.indexOf("{", pos) + 1;
+    const end = css.indexOf("\n}", pos);
+    for (const m of css.slice(start, end).matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)) {
+      vars[m[1]] = m[2].trim();
+    }
+    pos = end + 2;
+  }
+  if (!found) throw new Error(`block not found: ${selector}`);
+  return vars;
 }
 const palette = { dark: block(".theme-dark {"), light: block(".theme-light {") };
 const mapping = block(".theme-dark,\n.theme-light {");
@@ -42,6 +52,7 @@ function color(mode, name) {
   let m;
   if ((m = v.match(/^var\((--[a-z0-9-]+)\)$/))) return color(mode, m[1]);
   if ((m = v.match(/^#([0-9a-f]{6})$/i))) return hex(v);
+  if ((m = v.match(/^(\d+),\s*(\d+),\s*(\d+)$/))) return { r: +m[1], g: +m[2], b: +m[3], a: 1 };
   if ((m = v.match(/^rgba\(var\((--[a-z0-9-]+)\),\s*([\d.]+)\)$/))) return { ...triple(mode, m[1]), a: +m[2] };
   if ((m = v.match(/^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/))) return { r: +m[1], g: +m[2], b: +m[3], a: +m[4] };
   throw new Error(`cannot read colour ${name}: ${v}`);
@@ -69,9 +80,12 @@ const groups = [
     ["Faint text (h6, list markers, done tasks)", "--text-faint", page, "text"],
     ["Blockquote", "--blockquote-color", page, "text"],
     ["Link", "--link-color", page, "text"],
+    ["Link (hover)", "--link-color-hover", page, "text"],
     ["Link to a missing note (faded)", { fg: "--link-unresolved-color", alphaVar: "--link-unresolved-opacity" }, page, "text"],
     ["Tag", "--tag-color", { tint: "--tag-background", on: page }, "text"],
+    ["Tag (hover)", "--tag-color-hover", { tint: "--tag-background-hover", on: page }, "text"],
     ["Highlighted text", "--text-normal", { tint: "--text-highlight-bg", on: page }, "text"],
+    ["Active highlight (search)", "--text-normal", { tint: "--text-highlight-bg-active", on: page }, "text"],
   ]],
   ["Headings", [
     ["Heading 1 (about 27px)", "--h1-color", page, "large"],
@@ -99,9 +113,12 @@ const groups = [
     ["Blue (note, info)", "--color-blue", callout("--color-blue-rgb"), "text"],
     ["Cyan (tip, abstract)", "--color-cyan", callout("--color-cyan-rgb"), "text"],
     ["Green (success)", "--color-green", callout("--color-green-rgb"), "text"],
+    ["Yellow (custom)", "--color-yellow", callout("--color-yellow-rgb"), "text"],
     ["Orange (warning, question)", "--color-orange", callout("--color-orange-rgb"), "text"],
     ["Red (danger, bug)", "--color-red", callout("--color-red-rgb"), "text"],
     ["Purple (example)", "--color-purple", callout("--color-purple-rgb"), "text"],
+    ["Pink (custom)", "--color-pink", callout("--color-pink-rgb"), "text"],
+    ["Quote", "--callout-quote", callout("--callout-quote"), "text"],
   ]],
   ["Interface", [
     ["File explorer", "--nav-item-color", "--background-secondary", "text"],
@@ -110,6 +127,7 @@ const groups = [
     ["Active tab", "--tab-text-color-focused-active", "--tab-background-active", "text"],
     ["Status bar", "--status-bar-text-color", "--status-bar-background", "text"],
     ["Text on accent (buttons)", "--text-on-accent", "--interactive-accent", "text"],
+    ["Text on accent (hover)", "--text-on-accent", "--interactive-accent-hover", "text"],
     ["Icons", "--icon-color", "--background-secondary", "ui"],
     ["Checkbox border", "--checkbox-border-color", page, "ui"],
     ["Checked box", "--checkbox-color", page, "ui"],
@@ -128,7 +146,7 @@ function resolve(mode, spec) {
   if (typeof spec === "string") return color(mode, spec);
   if (spec.fg) return { ...color(mode, spec.fg), a: parseFloat(raw(mode, spec.alphaVar)) };
   const base = color(mode, spec.on);
-  const tint = spec.tint.endsWith("-rgb") ? { ...triple(mode, spec.tint), a: spec.alpha } : color(mode, spec.tint);
+  const tint = spec.alpha !== undefined ? { ...triple(mode, spec.tint), a: spec.alpha } : color(mode, spec.tint);
   return over(tint, base);
 }
 
@@ -182,8 +200,11 @@ const accents = ["ochre", ...options("accent")];
 const accentClasses = (name) => (name === "ochre" ? [] : [`ardoise-accent-${name}`]);
 const accentRows = [
   ["Link", "--link-color", page, "text"],
+  ["Link (hover)", "--link-color-hover", page, "text"],
   ["Text on accent", "--text-on-accent", "--interactive-accent", "text"],
+  ["Text on accent (hover)", "--text-on-accent", "--interactive-accent-hover", "text"],
   ["Highlighted text", "--text-normal", { tint: "--text-highlight-bg", on: page }, "text"],
+  ["Active highlight", "--text-normal", { tint: "--text-highlight-bg-active", on: page }, "text"],
 ];
 
 md += `\n## Style Settings options\n\nThe options offered in the [Style Settings](https://github.com/mgmeyers/obsidian-style-settings) plugin. The tables above use the defaults: slate background, ochre accent.\n`;
@@ -209,9 +230,9 @@ summary.push(`accents: ${accentPass}/${accentTotal} pass`);
 // "ardoise-bg-warm.ardoise-high-contrast" is a block that needs both classes.
 const variants = [
   { title: "Warm background", short: "Warm", classes: ["ardoise-bg-warm"] },
-  { title: "Higher contrast", short: "Higher contrast", classes: ["ardoise-high-contrast"] },
+  { title: "Higher contrast", short: "Higher contrast", classes: ["ardoise-high-contrast"], mustPass: true },
   {
-    title: "Higher contrast on the warm background", short: "Both",
+    title: "Higher contrast on the warm background", short: "Both", mustPass: true,
     classes: ["ardoise-bg-warm", "ardoise-high-contrast", "ardoise-bg-warm.ardoise-high-contrast"],
   },
   { title: "Darker background", short: "Darker", classes: ["ardoise-darker-bg"], modes: ["dark"] },
@@ -219,12 +240,21 @@ const variants = [
     title: "Darker warm background", short: "Darker warm", modes: ["dark"],
     classes: ["ardoise-bg-warm", "ardoise-darker-bg", "ardoise-bg-warm.ardoise-darker-bg"],
   },
+  {
+    title: "Higher contrast on the darker background", short: "Darker + HC", modes: ["dark"], mustPass: true,
+    classes: ["ardoise-darker-bg", "ardoise-high-contrast"],
+  },
+  {
+    title: "Higher contrast on the darker warm background", short: "Darker warm + HC", modes: ["dark"], mustPass: true,
+    classes: ["ardoise-bg-warm", "ardoise-darker-bg", "ardoise-bg-warm.ardoise-darker-bg", "ardoise-high-contrast", "ardoise-bg-warm.ardoise-high-contrast"],
+  },
 ];
 const rows = [
   ...groups.flatMap(([, list]) => list).map((row) => ({ label: row[0], row, accent: "ochre" })),
   ...accents.flatMap((name) => accentRows.map((row) => ({ label: `${row[0]}, ${name} accent`, row, accent: name }))),
 ];
-for (const { title, short, classes, modes = ["dark", "light"] } of variants) {
+let failedRequired = accentPass !== accentTotal;
+for (const { title, short, classes, modes = ["dark", "light"], mustPass = false } of variants) {
   let pass = 0, textPass = 0, textTotal = 0, total = 0, moved = "";
   for (const mode of modes) {
     for (const { label, row, accent } of rows) {
@@ -237,6 +267,7 @@ for (const { title, short, classes, modes = ["dark", "light"] } of variants) {
       }
     }
   }
+  if (mustPass && pass !== total) failedRequired = true;
   const scope = modes.length === 1 ? `${modeName(modes[0])} mode only. Every ${modes[0]} mode row above` : "Every row above";
   md += `\n### ${title}\n\n${scope}, measured again: ${pass} of ${total} pass, including ${textPass} of ${textTotal} text rows. `;
   md += moved
@@ -246,3 +277,7 @@ for (const { title, short, classes, modes = ["dark", "light"] } of variants) {
 }
 writeFileSync(join(root, "CONTRAST.md"), md, "utf8");
 console.log(`CONTRAST.md written (${summary.join(", ")})`);
+if (process.argv.includes("--check") && failedRequired) {
+  console.error("Contrast check failed: accents or higher contrast had rows below WCAG AA.");
+  process.exit(1);
+}
